@@ -1,4 +1,4 @@
-#import "@local/fgbooks:0.1.0": *
+#import "@local/fgbooks:0.16.0": *
 
 #show: book.with(
   title: [Book Title],

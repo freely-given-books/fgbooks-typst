@@ -201,48 +201,73 @@
 // The device, black, for the publisher's page and title pages.
 #let press-device(width: 2.4in) = image("press/device.svg", width: width)
 
+// The publisher's page's words. An edition in another language gives its own,
+// all or some of them: publisher-page(words: (motto: [...], ...)). The press's
+// name, its addresses and the device stay as they are.
+#let publisher-words = (
+  motto: [Christian classics, freely given.],
+  licence: [This edition is published by Common Weal Press and dedicated to the
+    public domain under the Creative Commons CC0 1.0 Universal Public Domain
+    Dedication. You are free to copy, distribute, modify and use it for any
+    purpose, without asking.],
+  verse: [_Freely you have received; freely give._ — Matthew 10:8],
+  printing: [Printed copies are sold at the cost of printing: no revenue or royalty
+    is made from them.],
+  downloads: [Free ebooks, PDFs and at-cost printed copies:],
+  contact: [Corrections and questions:],
+)
+
+// The words of `given` over the English ones; a name that is not one of them
+// is a slip, and says so.
+#let _words(english, given, what) = {
+  if given == () { return english }        // "()" with nothing in it is an array to Typst
+  for k in given.keys() {
+    assert(k in english, message: what + ": no \"" + k + "\" (" + english.keys().join(", ") + ")")
+  }
+  english + given
+}
+
 // The publisher's page, the verso of the title page: pass it to book() as
 // `publishing-info`. `note` is the book's own lines (where its text comes
-// from, say), set under the licence; `isbn` once the book has one.
-#let publisher-page(note: none, isbn: none, height: 6.9in) = block(height: height, width: 100%, {
+// from, say), set under the licence; `isbn` once the book has one; `words`
+// the page's words in another language (publisher-words); `font` as book()'s,
+// for a script Libertinus Serif does not have.
+#let publisher-page(note: none, isbn: none, height: 6.9in, words: (:), font: "Libertinus Serif") = block(height: height, width: 100%, {
+  let w = _words(publisher-words, words, "publisher-page words")
   set align(center)
   // the press's page is the same in every book, whatever the book is set in
-  set text(font: "Libertinus Serif", size: 9pt)
+  set text(font: font, size: 9pt)
   set par(justify: false, leading: 0.6em, spacing: 0.9em, first-line-indent: 0pt)
   let rule = line(length: 0.6in, stroke: 0.5pt)
   let head = {
     v(0.5em)
     text(19pt)[Common Weal Press]
     v(-0.35em)
-    text(10.5pt, style: "italic")[Christian classics, freely given.]
+    text(10.5pt, style: "italic", w.motto)
     v(0.1em)
     rule
   }
   let middle = {
-    [This edition is published by Common Weal Press and dedicated to the
-    public domain under the Creative Commons CC0 1.0 Universal Public Domain
-    Dedication. You are free to copy, distribute, modify and use it for any
-    purpose, without asking.
+    [#w.licence
     // the address kept whole, on a line of its own if need be
     #box(link("https://creativecommons.org/publicdomain/zero/1.0/")[creativecommons.org/publicdomain/zero/1.0])]
     parbreak()
     image("press/public-domain.png", width: 42%)
     parbreak()
-    [_Freely you have received; freely give._ — Matthew 10:8]
+    w.verse
     parbreak()
-    [Printed copies are sold at the cost of printing: no revenue or royalty
-    is made from them.]
+    w.printing
     if note != none { parbreak(); note }
     if isbn != none { parbreak(); [ISBN #isbn] }
   }
   let foot = {
     rule
     v(-0.2em)
-    [Free ebooks, PDFs and at-cost printed copies:]
+    w.downloads
     v(-0.45em)
     text(10pt, tracking: 0.05em)[commonwealpress.org]
     v(-0.3em)
-    text(7.5pt)[Corrections and questions: #link("mailto:books@commonwealpress.org")[books\@commonwealpress.org]]
+    text(7.5pt)[#w.contact #link("mailto:books@commonwealpress.org")[books\@commonwealpress.org]]
   }
   layout(size => {
     // the device (square) takes what the words leave, at most 2.4in: a book
@@ -282,6 +307,16 @@
   let ks = query(sel)
   if ks.len() > 0 { ks.last().value }
 }
+
+// The words the template sets itself. An edition in another language gives its
+// own: book(labels: (contents: [...], ...)). `part` is a function of the part's
+// number, so the language can set the number where it belongs, and in the
+// capitals it wants (Typst's upper() knows only the English ones).
+#let book-labels = (
+  contents: [Chapters],
+  foreword: [Foreword],
+  part: number => upper[Part #number],
+)
 
 #let book(
   // The book's title.
@@ -323,9 +358,24 @@
   // Make outline optional - good for small books with no chapters  
   show-outline: true,
 
+  // The language of the text (ISO 639, "en"; region as "GB", if it matters):
+  // its hyphenation, its quotation marks, the letters of its small capitals and
+  // the direction it is read in.
+  lang: "en",
+  region: none,
+
+  // The template's own words in that language (book-labels).
+  labels: (:),
+
+  // The text's typeface: another only for a script Libertinus Serif does not have
+  // (it has Latin, Greek, Cyrillic and Hebrew).
+  font: "Libertinus Serif",
+
   // The book's content.
   body,
 ) = {
+  let words = _words(book-labels, labels, "book labels")
+
   // Creates a pagebreak to the given parity where empty pages
   // can be detected via `is-page-empty`.
   let detectable-pagebreak(to: "odd") = {
@@ -351,7 +401,7 @@
   // Libertinus Serif: real small capitals (smcp), and every Greek and pointed
   // Hebrew character the books use. Liberation Serif (to 0.5.5) had no small
   // capitals, so smallcaps() printed plain lower case.
-  set text(font: "Libertinus Serif", size: font-size)
+  set text(font: font, size: font-size, lang: lang, region: region)
 
   // Configure the page properties.
   set page(
@@ -412,7 +462,7 @@
   if foreword != none {
     pagebreak(to: "odd", weak: true)
     v(5%)
-    align(center, text(22pt, weight: 700)[Foreword])
+    align(center, text(22pt, weight: 700, words.foreword))
     v(2.5em)
     set par(spacing: 0.78em, leading: 0.78em, first-line-indent: 0pt, justify: true)
     foreword
@@ -573,7 +623,7 @@
           str(loc.page()))))
       }
     }
-    outline(title: [Chapters], depth: 2)
+    outline(title: words.contents, depth: 2)
   }
   pagebreak(to: "odd", weak: true)
 
@@ -670,7 +720,7 @@
       v(1fr)
       align(center, {
         if number != none {
-          text(14pt, tracking: 0.2em, upper[Part #number])
+          text(14pt, tracking: 0.2em, (words.part)(number))
           v(1.5em)
         }
         line(length: 30%, stroke: 0.75pt)

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.0
+
+2026-12-28
+
+* A book in any language: `book(lang: "..", region: "..")` sets its
+  hyphenation, quotation marks, small capitals and direction; `labels: (..)`
+  the words the template sets itself (`book-labels`: the contents' title,
+  the foreword's, a part page's "Part 1"); `font` a typeface for a script
+  Libertinus Serif does not have.
+* `publisher-page(words: (..))` sets the publisher's page in another
+  language (`publisher-words`).
+* An English book, with none of these given, is set as in 0.15.0.
+
 ## 0.15.0
 
 2026-11-03
