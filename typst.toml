@@ -1,0 +1,8 @@
+[package]
+name = "fgbooks-commentary"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["FreelyGivenBooks"]
+license = "CC0"
+description = "Common Weal Press commentaries in print: 6x9, notes numbered by the page, verses in the running heads."
+categories = ["book"]
